@@ -457,15 +457,12 @@ def import_package(config, signer, package, selected, pattern, date_value, time_
             """).fetchall()
             if len(payment_types) != 1 or payment_types[0][0] != batch["kind"]:
                 raise PayrollError("V7 と PHR の給与・賞与区分が一致しません。")
-            ids = []
-            for (kind,) in kinds:
-                old_ids, new_ids, errors = db.execute("""
-                    CALL pg_temp.upds_in_salary('0'::varchar,%s::varchar,%s::varchar,
-                        NULL::varchar[],NULL::bigint[],NULL::bigint[],'0'::varchar,%s::varchar[],%s::varchar)
-                """, (pattern, time_value + ":00", [kind], payment_types[0][0])).fetchone()
-                if old_ids or errors or not new_ids:
-                    raise PayrollError(f"{batch['month']} の取込結果を確認できません。取込を取り消しました。")
-                ids.extend(new_ids)
+            old_ids, ids, errors = db.execute("""
+                CALL pg_temp.upds_in_salary('0'::varchar,%s::varchar,%s::varchar,
+                    NULL::varchar[],NULL::bigint[],NULL::bigint[],'0'::varchar,%s::varchar[],%s::varchar)
+            """, (pattern, time_value + ":00", [kind for (kind,) in kinds], payment_types[0][0])).fetchone()
+            if old_ids or errors or not ids:
+                raise PayrollError(f"{batch['month']} の取込結果を確認できません。取込を取り消しました。")
             for stage in STAGING:
                 if db.execute(sql.SQL("SELECT 1 FROM pg_temp.{} LIMIT 1").format(sql.Identifier(stage))).fetchone():
                     raise PayrollError("PHR に未処理の明細が残ったため取込を取り消しました。")
