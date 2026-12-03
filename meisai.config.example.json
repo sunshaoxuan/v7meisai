@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "v7": {
+    "host": "v7-db.example.invalid",
+    "port": "5432",
+    "dbname": "updsv7",
+    "user": "",
+    "sslmode": "require"
+  },
+  "phr": {
+    "host": "phr-db.example.invalid",
+    "port": "5432",
+    "dbname": "ohr",
+    "user": "",
+    "sslmode": "require"
+  }
+}

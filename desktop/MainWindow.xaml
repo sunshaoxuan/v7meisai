@@ -1,0 +1,50 @@
+<Window x:Class="Meisai.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="V7-PHR 給与明細同期ツール" Icon="Meisai.png"
+ Width="1200" Height="810" MinWidth="780" MinHeight="570" WindowStartupLocation="CenterScreen"
+ FontFamily="Noto Sans JP, Yu Gothic UI, Meiryo, Segoe UI" FontSize="14" Foreground="{StaticResource Ink}"
+ Background="{StaticResource Canvas}" UseLayoutRounding="True">
+ <Grid Background="{StaticResource Canvas}">
+  <Grid.RowDefinitions>
+   <RowDefinition Height="84"/><RowDefinition Height="72"/><RowDefinition Height="*"/><RowDefinition Height="78"/>
+  </Grid.RowDefinitions>
+  <Border Background="White" CornerRadius="12" Margin="24,12,24,0" BorderBrush="#F5EAE3" BorderThickness="1">
+   <DockPanel Margin="22,0">
+    <TextBlock x:Name="VersionText" DockPanel.Dock="Right" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+     <Image Source="Meisai.png" Width="37" Height="37" Margin="0,0,12,0"/>
+     <TextBlock Text="V7-PHR" Foreground="{StaticResource AccentText}" FontSize="23" FontWeight="Bold" VerticalAlignment="Center"/>
+     <TextBlock Text="給与明細同期ツール" FontSize="16" FontWeight="Bold" Margin="12,0,0,0" VerticalAlignment="Center"/>
+    </StackPanel>
+   </DockPanel>
+  </Border>
+  <UniformGrid x:Name="Navigation" Grid.Row="1" Rows="1" Margin="32,10,32,0" MaxWidth="1100"
+               AutomationProperties.Name="作業手順"/>
+  <ScrollViewer x:Name="Scroller" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+   <Grid Margin="32,14,32,24">
+    <Border x:Name="ContentCard" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1"
+            CornerRadius="16" Padding="32,24,32,28" MaxWidth="1100" VerticalAlignment="Top">
+     <StackPanel>
+      <Border x:Name="PageTitle" BorderBrush="{StaticResource PeachLine}" BorderThickness="0,0,0,1" Padding="0,0,0,19" Margin="0,0,0,22">
+       <StackPanel>
+        <TextBlock x:Name="Heading" FontSize="29" FontWeight="Bold" TextWrapping="Wrap"/>
+        <TextBlock x:Name="Description" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0" LineHeight="23"/>
+       </StackPanel>
+      </Border>
+      <StackPanel x:Name="Page"/>
+     </StackPanel>
+    </Border>
+   </Grid>
+  </ScrollViewer>
+  <Border Grid.Row="3" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+   <DockPanel Margin="34,0" LastChildFill="True">
+    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+     <Button x:Name="BackButton" Content="戻る" Click="Back" Margin="0,0,10,0"/>
+     <Button x:Name="SkipButton" Content="後で設定" Click="Skip" Margin="0,0,10,0"/>
+     <Button x:Name="NextButton" Style="{StaticResource Primary}" Click="Next" MinWidth="138"/>
+    </StackPanel>
+    <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,0,18,0" VerticalAlignment="Center"
+               AutomationProperties.LiveSetting="Polite"/>
+   </DockPanel>
+  </Border>
+ </Grid>
+</Window>

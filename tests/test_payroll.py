@@ -5,7 +5,7 @@ from contextlib import closing
 from pathlib import Path
 
 import payroll
-from app import Application, Handler
+from app import Application
 from scripts.build import allocate
 
 
@@ -63,18 +63,13 @@ class PayrollTests(unittest.TestCase):
         self.assertFalse(payroll.verify_target(self.database, self.package, ["2026-01"])["matched"])
 
     def test_configurations_gate_export_and_import_independently(self):
-        handler = object.__new__(Handler)
-        with Application(self.database) as handler.server:
-            handler.path = "/export"
-            with self.assertRaisesRegex(payroll.PayrollError, "V7"):
-                handler.execute({})
-            handler.path = "/config/source"
-            self.assertTrue(handler.execute({"source": payroll.SOURCE})["ready"])
-            handler.path = "/export"
-            package = handler.execute({"first": "2026-01", "last": "2026-01"})
-            handler.path = "/import"
-            with self.assertRaisesRegex(payroll.PayrollError, "PHR"):
-                handler.execute({"package": package, "target": payroll.TARGET})
+        app = Application(self.database)
+        with self.assertRaisesRegex(payroll.PayrollError, "V7"):
+            app.execute("/export", {})
+        self.assertTrue(app.execute("/config/source", {"source": payroll.SOURCE})["ready"])
+        package = app.execute("/export", {"first": "2026-01", "last": "2026-01"})
+        with self.assertRaisesRegex(payroll.PayrollError, "PHR"):
+            app.execute("/import", {"package": package, "target": payroll.TARGET})
 
     def test_build_sequence_and_rollover(self):
         state = Path(self.temp.name)

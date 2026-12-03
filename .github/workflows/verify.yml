@@ -16,9 +16,23 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m unittest discover -s tests -v
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
       - run: python -m pip install -r requirements-build.txt
+      - run: python -m unittest discover -s tests -v
       - run: python scripts/build.py
+      - name: Check the native workflow and capture the window
+        shell: pwsh
+        run: |
+          $capture = New-Item -ItemType Directory -Path .build/ui-captures -Force
+          $env:MEISAI_SMOKE_CAPTURE = $capture.FullName
+          python scripts/check_executable.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Native-window-previews
+          path: .build/ui-captures/*.png
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: V7-PHR-Meisai
