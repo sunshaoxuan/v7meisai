@@ -38,7 +38,7 @@ def main():
     stage = work / version
     stage.mkdir()
     try:
-        for file in ("app.py", "payroll.py"):
+        for file in ("app.py", "payroll.py", "postgres_sync.py"):
             shutil.copy2(ROOT / file, stage)
         shutil.copytree(ROOT / "web", stage / "web")
         (stage / "VERSION").write_text(version + "\n", encoding="ascii")

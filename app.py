@@ -11,6 +11,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import payroll
+import postgres_sync as pg
+from psycopg import Error as DatabaseError
 
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "web"
@@ -26,6 +28,23 @@ class Application(HTTPServer):
         self.target = path
         self.source_configured = False
         self.target_configured = False
+        self.source_pg = None
+        self.target_pg = None
+        self.pg_receipt = None
+        self.pg_checked = None
+
+    def signer(self):
+        path = self.target.with_name("package.key")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            with path.open("xb") as handle:
+                handle.write(secrets.token_bytes(32))
+        except FileExistsError:
+            pass
+        key = path.read_bytes()
+        if len(key) != 32:
+            raise payroll.PayrollError("出力パッケージ用のキーを読み込めません。")
+        return key
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -85,6 +104,9 @@ class Handler(BaseHTTPRequestHandler):
             self.json(400, {"error": str(error)})
         except (ValueError, UnicodeError, RecursionError):
             self.json(400, {"error": "入力内容を確認してください。"})
+        except DatabaseError as error:
+            code = error.sqlstate or "接続エラー"
+            self.json(400, {"error": f"データベース処理に失敗しました。（{code}）接続設定と対象期間を確認してください。"})
         except (OSError, sqlite3.Error):
             self.json(500, {"error": "取込先のフォルダーとアクセス権を確認してください。"})
         else:
@@ -93,20 +115,55 @@ class Handler(BaseHTTPRequestHandler):
     def execute(self, data):
         app = self.server
         if self.path == "/config/source":
+            app.source_pg = None
             app.source_configured = data.get("source") == payroll.SOURCE
+            if data.get("source") == pg.SOURCE:
+                config = pg.connection_settings(data.get("connection"))
+                options = pg.source_options(config)
+                app.source_pg = config
+                return {"ready": True, "options": options}
             return {"ready": app.source_configured}
         if self.path == "/config/target":
             app.target_configured = False
+            app.target_pg = None
+            app.pg_receipt = None
+            app.pg_checked = None
+            if data.get("target") == pg.TARGET:
+                config = pg.connection_settings(data.get("connection"))
+                patterns = pg.target_options(config)
+                app.target_pg = config
+                return {"ready": True, "patterns": patterns}
             if data.get("target") == payroll.TARGET:
                 app.target.parent.mkdir(parents=True, exist_ok=True)
                 with closing(payroll.open_target(app.target)):
                     app.target_configured = True
             return {"ready": app.target_configured}
         if self.path == "/export":
+            if app.source_pg:
+                return pg.make_package(app.source_pg, app.signer(), data.get("first"), data.get("last"),
+                                       data.get("company"), data.get("system"), data.get("kinds"))
             if not app.source_configured:
                 raise payroll.PayrollError("V7 の設定を確認してください。")
             return payroll.make_package(data.get("first"), data.get("last"))
         package = data.get("package")
+        is_pg = isinstance(package, dict) and package.get("format") == 2
+        if self.path == "/inspect" and is_pg:
+            return {"months": pg.inspect(package, app.signer())[1]}
+        if self.path == "/import" and is_pg:
+            if not app.target_pg or data.get("target") != pg.TARGET:
+                raise payroll.PayrollError("PHR の取込先設定を確認してください。")
+            app.pg_receipt = None
+            app.pg_checked = None
+            result, app.pg_receipt = pg.import_package(
+                app.target_pg, app.signer(), package, data.get("months"), data.get("pattern"),
+                data.get("openDate"), data.get("openTime"), data.get("dryRun") is not False,
+            )
+            app.pg_checked = result["checked"]
+            return result
+        if self.path == "/verify" and is_pg:
+            if not app.target_pg or app.pg_checked is None:
+                raise payroll.PayrollError("先に PHR への取込を実行してください。")
+            return pg.verify(app.target_pg, app.pg_receipt) if app.pg_receipt else app.pg_checked
         if self.path == "/inspect":
             return {"months": payroll.summarize(payroll.inspect_package(package))}
         if self.path in ("/import", "/verify"):

@@ -34,3 +34,9 @@ button.secondary{background:#fff;border-color:#d6cbbf;color:#514238}button:hover
 :focus-visible{outline:3px solid #b74412;outline-offset:3px}
 #status{min-height:1.65em;margin:18px 0 0;font-size:.9rem}#status.error{color:#a12616}
 @media(max-width:760px){main{padding:20px 14px}.bar{padding:12px 14px}.layout{grid-template-columns:1fr;gap:14px}nav ol{display:flex;flex-wrap:wrap}li{font-size:.78rem;padding:4px 6px}.card,.intro{padding:18px}.brand{font-size:.88rem}.version{display:none}}
+fieldset{border:1px solid var(--border);border-radius:10px;margin:12px 0;padding:10px 14px}
+legend{font-weight:650;font-size:.9rem}
+.inline{display:flex;gap:14px;flex-wrap:wrap}
+.connection{margin-top:16px;grid-template-columns:repeat(2,minmax(0,260px))}
+#importSettings{margin-top:18px}
+#downloadReview{margin-top:16px}

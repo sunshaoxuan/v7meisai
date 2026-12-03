@@ -1,22 +1,28 @@
 # V7-PHR 給与明細同期ツール
 
-V7 の過去月給与明細を抽出し、PHR の初期導入に取り込むための Windows ツールです。現在はサンプルデータ専用です。実環境への接続は実装中です。
+V7 で集計済みの過去月給与明細を出力し、PHR の初期導入に取り込む Windows ツールです。
 
 ## 使用方法
 
-Windows で配布用の V7-PHR-Meisai.exe を実行すると、既定のブラウザーが開きます。画面の案内に沿って、初期化、V7 設定、PHR 設定、出力、出力パッケージの確認、取込、照合を進めてください。サンプルの給与年月は 2026 年 1 月から 3 月までです。
+1. Windows で V7-PHR-Meisai.exe を実行し、開いたブラウザーで V7 の読み取り専用接続を設定します。
+2. PHR の接続を設定します。出力だけを行う場合は後で設定できます。接続先には対象テナントの給与データベースを指定します。
+3. 会社・給与体系、開始月・終了月、給与の種別を選んで出力します。必要に応じてパッケージを保存し、取り込む月を選びます。
+4. 給与明細パターン、公開日、公開時刻を指定して一時テーブルで検証します。実際に登録するときは「一時テーブルで検証する」のチェックを外して実行します。同じ支給日・種別に登録済みの明細がある場合は中止します。
+5. 登録した職員、支給日、支給額、控除額、差引支給額を照合します。
 
-署名が必要な端末では、その端末のポリシーに適合する署名済みビルドを使用してください。ソースから画面を確認する場合は、以下の開発手順を使用できます。
+過去月の再構成には、実行端末で Docker の Linux コンテナーを利用できることと、ローカルに `postgres:18-alpine` イメージがあることが必要です。利用前に `docker pull postgres:18-alpine` で取得できます。再構成用データは一時コンテナーのメモリー内に置き、そのコンテナーは処理後に削除されます。アプリのインストールや Python の導入は不要です。署名を強制する端末では、そのポリシーに適合する署名済み EXE を使用してください。
+
+導入済みの PHR 取込処理に対応する版を接続時に検証します。パッケージは作成した Windows ユーザーで開いてください。接続設定はアプリの実行中に保持され、パスワードはファイルに保存されません。
 
 ## 開発
 
 Python 3.12 で以下を実行します。
 
 ~~~powershell
+python -m pip install -r requirements-build.txt
 python app.py
 python -m unittest discover -s tests -v
-python -m pip install -r requirements-build.txt
 python scripts/build.py
 ~~~
 
-ビルド番号の管理と変更履歴は [CHANGELOG.md](CHANGELOG.md)、要件と設計は [REQUIREMENTS.md](docs/REQUIREMENTS.md) と [DESIGN.md](docs/DESIGN.md) を参照してください。
+ビルド番号と変更履歴は [CHANGELOG.md](CHANGELOG.md)、要件と設計は [REQUIREMENTS.md](docs/REQUIREMENTS.md) と [DESIGN.md](docs/DESIGN.md) を参照してください。

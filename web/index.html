@@ -11,33 +11,61 @@
 <body>
 <header class="top"><div class="bar"><div class="brand"><span class="mark" aria-hidden="true">⇄</span>V7-PHR 給与明細同期ツール</div><div class="tools"><span class="version">__VERSION__</span><button id="exit" class="secondary">終了</button></div></div></header>
 <main>
-  <header class="intro"><p class="mode">サンプルモード</p><h1>過去月の給与明細を同期</h1><p>給与明細を出力し、確認した月を PHR に取り込みます。</p></header>
+  <header class="intro"><p class="mode" id="mode" hidden>サンプルモード</p><h1>過去月の給与明細を同期</h1><p>給与明細を出力し、確認した月を PHR に取り込みます。</p></header>
   <div class="layout">
     <nav aria-label="作業手順"><ol id="steps">
       <li>初期化</li><li>V7 設定</li><li>PHR 設定</li><li>給与明細の出力</li>
       <li>パッケージ確認</li><li>PHR への取込</li><li>データ照合</li>
     </ol></nav>
     <article class="card">
-      <section><h2 tabindex="-1">作業を開始</h2><p>サンプルの給与明細で、出力から照合までの手順を確認できます。</p><div class="note"><strong>確認できる給与年月</strong><br>2026年1月 ～ 2026年3月</div></section>
+      <section><h2 tabindex="-1">作業を開始</h2><p>V7 と PHR の接続を設定して、出力する給与年月を選択します。</p></section>
       <section hidden><h2 tabindex="-1">V7 の出力元を設定</h2><p>出力元を選択し、利用できることを確認します。</p>
-      <label>出力元<select id="source"><option value="">選択してください</option><option value="v7-sample">V7 サンプル給与</option></select></label></section>
+      <label>出力元<select id="source"><option value="">選択してください</option><option value="v7-postgres">V7 データベース</option><option value="v7-sample">V7 サンプル給与</option></select></label><div id="sourceConnection" hidden></div></section>
       <section hidden><h2 tabindex="-1">PHR の取込先を設定</h2><p>出力だけを行う場合は、取込先の設定を後回しにできます。</p>
-      <label>取込先<select id="target"><option value="">選択してください</option><option value="phr-sample">PHR サンプル環境（この端末）</option></select></label></section>
+      <label>取込先<select id="target"><option value="">選択してください</option><option value="phr-postgres">PHR データベース</option><option value="phr-sample">PHR サンプル環境（この端末）</option></select></label><div id="targetConnection" hidden></div></section>
       <section hidden><h2 tabindex="-1">給与明細を出力</h2><p>出力する給与年月の範囲を指定します。</p>
+      <div id="sourceScope" hidden>
+      <label>会社と給与体系<select id="sourceOptions"></select></label>
+      <fieldset class="inline"><legend>対象種別</legend>
+      <label><input type="checkbox" name="kind" value="0" checked>給与</label>
+      <label><input type="checkbox" name="kind" value="1" checked>賞与</label>
+      <label><input type="checkbox" name="kind" value="3" checked>給与改定</label></fieldset></div>
       <div class="fields"><label>開始年月<input id="first" value="2026-01" placeholder="2026-01" maxlength="7" inputmode="text"></label>
       <label>終了年月<input id="last" value="2026-03" placeholder="2026-03" maxlength="7" inputmode="text"></label></div>
       <p class="hint">入力形式は西暦4桁と月2桁です。</p>
       <button id="download" class="secondary" hidden>出力パッケージを保存</button></section>
       <section hidden><h2 tabindex="-1">出力パッケージを確認</h2><p>内容を確認し、取り込む給与年月を選択します。</p>
       <label>保存済みパッケージを開く<input id="file" type="file" accept=".json"></label>
-      <div id="review"></div></section>
+      <div id="review"></div><button id="downloadReview" class="secondary" hidden>出力パッケージを保存</button></section>
       <section hidden><h2 tabindex="-1">選択した明細を PHR に取り込む</h2>
-      <p>取込先と対象月を確認して実行してください。</p><div id="selection" class="note"></div></section>
+      <p>取込先と対象月を確認して実行してください。</p><div id="selection" class="note"></div>
+      <div id="importSettings" hidden>
+      <label>給与明細パターン<select id="patterns"></select></label>
+      <div class="fields"><label>公開日<input id="openDate" type="date"></label>
+      <label>公開時刻<input id="openTime" type="time" value="09:00"></label></div>
+      <fieldset><legend>取込方法</legend>
+      <label><input type="checkbox" id="dryRun" checked>一時テーブルで検証する</label>
+      <p class="hint">チェックを外すと、確認した公開日時で PHR に登録します。同じ支給日・種別に登録済みの明細がある場合は処理を中止します。</p>
+      </fieldset></div></section>
       <section hidden><h2 tabindex="-1">取り込んだ明細を照合</h2><div id="verification"></div></section>
       <p id="status" role="status" aria-live="polite"></p>
-      <footer class="actions"><button id="back" class="secondary">戻る</button><button id="skip" class="secondary" hidden>後で設定</button><button id="next">開始</button></footer>
+      <footer class="actions"><button id="back" class="secondary">戻る</button><button id="loadSaved" class="secondary" hidden>保存済みパッケージを開く</button><button id="skip" class="secondary" hidden>後で設定</button><button id="next">開始</button></footer>
     </article>
   </div>
 </main>
+<template id="connectionFields">
+  <div class="fields connection">
+    <label>ホスト<input name="host" autocomplete="off"></label>
+    <label>ポート<input name="port" inputmode="numeric" value="5432"></label>
+    <label>データベース<input name="dbname" autocomplete="off"></label>
+    <label>ユーザー<input name="user" autocomplete="off"></label>
+    <label>パスワード<input name="password" type="password" autocomplete="off"></label>
+    <label>接続の暗号化<select name="sslmode">
+      <option value="require">TLS 必須</option>
+      <option value="verify-full">TLS 証明書とホスト名を検証</option>
+      <option value="disable">暗号化なし</option>
+    </select></label>
+  </div>
+</template>
 </body>
 </html>
