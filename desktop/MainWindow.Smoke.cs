@@ -16,6 +16,7 @@ public partial class MainWindow
             var captures = Environment.GetEnvironmentVariable("MEISAI_SMOKE_CAPTURE");
             if (captures is not null) Capture(Path.Combine(captures, "native-start.png"));
             await Advance();
+            if (captures is not null) Capture(Path.Combine(captures, "native-connection.png"));
             source.SelectSample();
             await Advance();
             target.SelectSample();
