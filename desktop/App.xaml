@@ -4,15 +4,15 @@
   <SolidColorBrush x:Key="Ink" Color="#252322"/>
   <SolidColorBrush x:Key="Muted" Color="#635A55"/>
   <SolidColorBrush x:Key="Line" Color="#F0E4DC"/>
-  <SolidColorBrush x:Key="Accent" Color="#C74814"/>
+  <SolidColorBrush x:Key="Accent" Color="#FF7840"/>
 
-  <SolidColorBrush x:Key="AccentText" Color="#C74814"/>
+  <SolidColorBrush x:Key="AccentText" Color="#D74618"/>
   <SolidColorBrush x:Key="PeachLine" Color="#F4D9CA"/>
   <LinearGradientBrush x:Key="Canvas" StartPoint="0,0" EndPoint="1,1">
    <GradientStop Color="#FFF0E6" Offset="0"/><GradientStop Color="#FFFAF6" Offset=".35"/><GradientStop Color="#F7F9FB" Offset="1"/>
   </LinearGradientBrush>
   <LinearGradientBrush x:Key="PrimaryGradient" StartPoint="0,0" EndPoint="1,1">
-   <GradientStop Color="#DB4F16" Offset="0"/><GradientStop Color="#BF3B0D" Offset="1"/>
+   <GradientStop Color="#FF8E51" Offset="0"/><GradientStop Color="#FF7138" Offset="1"/>
   </LinearGradientBrush>
   <Style TargetType="Button">
    <Setter Property="Padding" Value="23,10"/><Setter Property="MinHeight" Value="44"/>
@@ -31,7 +31,7 @@
    </ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-   <Setter Property="Background" Value="{StaticResource PrimaryGradient}"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+   <Setter Property="Background" Value="{StaticResource PrimaryGradient}"/><Setter Property="Foreground" Value="#461900"/><Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
   </Style>
   <Style TargetType="TextBox"><Setter Property="MinHeight" Value="40"/><Setter Property="Padding" Value="11,7"/><Setter Property="BorderBrush" Value="#DECEC4"/></Style>
   <Style TargetType="PasswordBox"><Setter Property="MinHeight" Value="40"/><Setter Property="Padding" Value="11,7"/><Setter Property="BorderBrush" Value="#DECEC4"/></Style>
@@ -46,10 +46,10 @@
         <ToggleButton.Template>
          <ControlTemplate TargetType="ToggleButton">
           <Border x:Name="Frame" Background="#FFFCFA" BorderBrush="#DECEC4" CornerRadius="8" BorderThickness="1">
-           <Path Data="M 0,0 L 4,4 L 8,0" Stroke="#C74814" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,15,0"/>
+           <Path Data="M 0,0 L 4,4 L 8,0" Stroke="#FF7840" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,15,0"/>
           </Border>
           <ControlTemplate.Triggers>
-           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#C74814"/></Trigger>
+           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#FF7840"/></Trigger>
           </ControlTemplate.Triggers>
          </ControlTemplate>
         </ToggleButton.Template>

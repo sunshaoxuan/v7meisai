@@ -122,8 +122,8 @@ public partial class MainWindow : Window
             var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
             row.Children.Add(new Border {
                 Width = 26, Height = 26, CornerRadius = new CornerRadius(13),
-                Background = Color(active ? "#C74814" : "#F8E9DF"),
-                Child = new TextBlock { Text = (i + 1).ToString(), Foreground = Color(active ? "#FFFFFF" : "#635A55"),
+                Background = Color(active ? "#FF7840" : "#F8E9DF"),
+                Child = new TextBlock { Text = (i + 1).ToString(), Foreground = Color(active ? "#461900" : "#635A55"),
                     FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
             });
             row.Children.Add(new TextBlock { Text = ActualWidth < 900 && i == 4 ? "明細確認" : steps[i], Margin = new Thickness(6,0,0,0), FontSize = 13,
@@ -143,7 +143,7 @@ public partial class MainWindow : Window
         hero.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0,10,22,10) };
         text.Children.Add(new TextBlock { Text = "過去月の給与明細を", FontSize = 40, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap });
-        text.Children.Add(new TextBlock { Text = "V7 から PHR へ", FontSize = 40, Foreground = Color("#D74815"), FontWeight = FontWeights.Bold });
+        text.Children.Add(new TextBlock { Text = "V7 から PHR へ", FontSize = 40, Foreground = Color("#F5531F"), FontWeight = FontWeights.Bold });
         text.Children.Add(new TextBlock { Text = descriptions[0], FontSize = 15, Foreground = Color("#635A55"),
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,17,0,22), LineHeight = 25 });
         text.Children.Add(Option("保存済みパッケージを開く", async () => { if (await OpenPackage()) ShowStep(4); }));
@@ -152,13 +152,13 @@ public partial class MainWindow : Window
         var art = new Grid { ClipToBounds = true };
         Grid.SetColumn(art, 1);
         art.Children.Add(new Ellipse { Width = 386, Height = 348, VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(-14,-60,-48,0), Fill = Color("#FFE9DB") });
+            Margin = new Thickness(-14,-60,-48,0), Fill = Color("#FFF0E6") });
         art.Children.Add(new Ellipse { Width = 226, Height = 226, Stroke = Color("#FFF0E8"), StrokeThickness = 25,
             HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom,
             Margin = new Thickness(-10,0,0,-130) });
         var panel = new StackPanel { Width = 188, HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center };
-        panel.Children.Add(TransferCard("V7", "集計済み給与明細", "#CA4816", "#FFF2E8"));
+        panel.Children.Add(TransferCard("V7", "集計済み給与明細", "#E45420", "#FFF2E8"));
         panel.Children.Add(new TextBlock { Text = "↓", FontSize = 29, FontWeight = FontWeights.Bold,
             Foreground = Color("#087F87"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0,2,0,3) });
         panel.Children.Add(TransferCard("PHR", "取込・照合", "#097C84", "#E5F8F8"));

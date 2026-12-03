@@ -29,12 +29,27 @@ def allocate(state_dir, base, run_number=None, attempt="1"):
     return f"{major}.{current // 1000}.{current % 1000:03}"
 
 
+def sign_executable(path, thumbprint):
+    signtool = os.environ.get("MEISAI_SIGNTOOL", "signtool")
+    timestamp = os.environ["MEISAI_TIMESTAMP_URL"]
+    store = ["/sm"] if os.environ.get("MEISAI_SIGN_MACHINE_STORE") == "1" else []
+    subprocess.run(
+        [signtool, "sign", *store, "/sha1", thumbprint, "/fd", "SHA256",
+         "/tr", timestamp, "/td", "SHA256", str(path)],
+        check=True,
+    )
+    subprocess.run([signtool, "verify", "/pa", "/tw", str(path)], check=True)
+
+
 def main():
     work = ROOT / ".build"
     work.mkdir(exist_ok=True)
     base = (ROOT / "VERSION").read_text(encoding="utf-8-sig").strip()
     version = allocate(work, base,
                        os.environ.get("GITHUB_RUN_NUMBER"), os.environ.get("GITHUB_RUN_ATTEMPT", "1"))
+    thumbprint = os.environ.get("MEISAI_SIGN_THUMBPRINT", "").strip()
+    if thumbprint and (not re.fullmatch(r"[0-9a-fA-F]{40}", thumbprint) or not os.environ.get("MEISAI_TIMESTAMP_URL")):
+        raise ValueError("Signing requires a certificate thumbprint and a timestamp URL")
     stage = work / version
     stage.mkdir()
     try:
@@ -45,15 +60,21 @@ def main():
              "--name", "PayrollWorker", "app.py"],
             cwd=stage, check=True,
         )
+        worker = stage / "dist" / "PayrollWorker.exe"
+        if thumbprint:
+            sign_executable(worker, thumbprint)
         dotnet = os.environ.get("MEISAI_DOTNET", "dotnet")
         subprocess.run(
             [dotnet, "publish", str(ROOT / "desktop" / "Meisai.csproj"), "-c", "Release",
              "-r", "win-x64", "--self-contained", "true", "-p:PublishSingleFile=true",
              "-p:IncludeNativeLibrariesForSelfExtract=true", "-p:EnableCompressionInSingleFile=true",
-             f"-p:MeisaiVersion={version}", f"-p:WorkerPath={stage / 'dist' / 'PayrollWorker.exe'}",
-             "-o", str(ROOT / "dist" / version)],
+             f"-p:MeisaiVersion={version}", f"-p:WorkerPath={worker}", "-p:DebugType=None",
+             "-o", str(stage / "publish")],
             cwd=ROOT, check=True,
         )
+        if thumbprint:
+            sign_executable(stage / "publish" / "V7-PHR-Meisai.exe", thumbprint)
+        shutil.copytree(stage / "publish", ROOT / "dist" / version)
     finally:
         shutil.rmtree(stage)
     print(f"Built version {version}")
