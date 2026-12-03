@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -13,6 +14,12 @@ public partial class MainWindow
         if (report is null) return;
         try
         {
+            async Task AdvanceAndCheckColors()
+            {
+                await Advance();
+                CheckAccentText();
+            }
+
             var captures = Environment.GetEnvironmentVariable("MEISAI_SMOKE_CAPTURE");
             var configPath = Path.Combine(Path.GetDirectoryName(report)!, ConnectionProfile.FileName);
             LoadDefaultProfile(Path.GetDirectoryName(report)!);
@@ -33,35 +40,43 @@ public partial class MainWindow
                 throw new InvalidOperationException("Invalid configuration was not handled");
             File.Delete(configPath);
             ShowStep(0);
+            CheckAccentText();
             if (captures is not null) Capture(Path.Combine(captures, "native-start.png"));
-            await Advance();
+            await AdvanceAndCheckColors();
             if (captures is not null) Capture(Path.Combine(captures, "native-connection.png"));
             source.SelectSample();
-            await Advance();
+            await AdvanceAndCheckColors();
             target.SelectSample();
-            await Advance();
-            await Advance();
+            await AdvanceAndCheckColors();
+            await AdvanceAndCheckColors();
             if (monthChecks.Count != 3) throw new InvalidOperationException("Three months expected");
             monthChecks[0].IsChecked = monthChecks[2].IsChecked = true;
-            await Advance();
-            await Advance();
+            await AdvanceAndCheckColors();
+            await AdvanceAndCheckColors();
             if (result.GetProperty("inserted").GetInt32() != 8) throw new InvalidOperationException("Eight records expected");
-            await Advance();
+            await AdvanceAndCheckColors();
             if (!verified || !result.GetProperty("matched").GetBoolean()) throw new InvalidOperationException("Readback mismatch");
-            if (NextButton.Foreground is not SolidColorBrush foreground || foreground.Color != Colors.White)
-                throw new InvalidOperationException("The finish button must use white text");
             if (captures is not null)
             {
                 Capture(Path.Combine(captures, "native-verified.png"));
                 Width = 800;
                 Height = 600;
                 UpdateLayout();
+                CheckAccentText();
                 Capture(Path.Combine(captures, "native-compact.png"));
             }
             File.WriteAllText(report, "ok");
         }
         catch (Exception error) { File.WriteAllText(report, error.ToString()); }
         finally { Close(); }
+    }
+
+    private void CheckAccentText()
+    {
+        var badge = (Border)((StackPanel)((Border)Navigation.Children[step]).Child).Children[0];
+        if (((TextBlock)badge.Child).Foreground is not SolidColorBrush number || number.Color != Colors.White ||
+            NextButton.Foreground is not SolidColorBrush button || button.Color != Colors.White)
+            throw new InvalidOperationException($"Step {step + 1} must use white text on solid orange.");
     }
 
     private void Capture(string path)

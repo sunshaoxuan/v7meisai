@@ -126,8 +126,8 @@ public partial class MainWindow : Window
             var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
             row.Children.Add(new Border {
                 Width = 26, Height = 26, CornerRadius = new CornerRadius(13),
-                Background = Color(active ? "#FF7840" : "#F8E9DF"),
-                Child = new TextBlock { Text = (i + 1).ToString(), Foreground = Color(active ? "#461900" : "#635A55"),
+                Background = active ? (Brush)FindResource("Accent") : Color("#F8E9DF"),
+                Child = new TextBlock { Text = (i + 1).ToString(), Foreground = (Brush)FindResource(active ? "OnAccent" : "Muted"),
                     FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
             });
             row.Children.Add(new TextBlock { Text = ActualWidth < 900 && i == 4 ? "明細確認" : steps[i], Margin = new Thickness(6,0,0,0), FontSize = 13,
