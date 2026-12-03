@@ -4,6 +4,7 @@ import json
 import os
 import secrets
 import sqlite3
+import sys
 import webbrowser
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -124,11 +125,17 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--data-dir", type=Path)
     parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--url-file", type=Path)
     args = parser.parse_args()
+    if args.url_file and not args.no_browser:
+        parser.error("--url-file requires --no-browser")
     default_dir = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "V7-PHR-Meisai"
     with Application((args.data_dir or default_dir) / "sample.sqlite3") as app:
         if args.no_browser:
-            print(app.url, flush=True)
+            if args.url_file:
+                args.url_file.write_text(app.url, encoding="ascii")
+            elif sys.stdout is not None:
+                print(app.url, flush=True)
         else:
             webbrowser.open(app.url)
         app.serve_forever()
