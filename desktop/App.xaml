@@ -5,7 +5,7 @@
   <SolidColorBrush x:Key="Muted" Color="#626979"/>
   <SolidColorBrush x:Key="Line" Color="#E4E7ED"/>
   <SolidColorBrush x:Key="Accent" Color="#B74412"/>
-  
+
   <Style TargetType="Button">
    <Setter Property="Padding" Value="19,9"/><Setter Property="MinHeight" Value="40"/>
    <Setter Property="Foreground" Value="{StaticResource Ink}"/><Setter Property="Background" Value="White"/>

@@ -133,11 +133,13 @@ class Scratch:
 
     def execute(self, statement, values=()):
         query = statement.as_string() if isinstance(statement, sql.Composable) else statement
-        for value in values:
-            head, separator, tail = query.partition("%s")
-            if not separator:
-                raise ValueError("Missing SQL placeholder")
-            query = head + sql.Literal(value).as_string() + tail
+        if values:
+            segments = query.split("%s")
+            if len(segments) != len(values) + 1:
+                raise ValueError("SQL placeholder count does not match values")
+            query = segments[0] + "".join(
+                sql.Literal(value).as_string() + tail for value, tail in zip(values, segments[1:], strict=True)
+            )
         return self.command(query)
 
     def rows(self, query, values=()):
