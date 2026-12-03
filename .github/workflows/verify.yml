@@ -1,0 +1,26 @@
+name: Windows test and build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -v
+      - run: python -m pip install -r requirements-build.txt
+      - run: python scripts/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: V7-PHR-Meisai
+          path: dist/
+          if-no-files-found: error
