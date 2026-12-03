@@ -35,6 +35,37 @@
   </Style>
   <Style TargetType="TextBox"><Setter Property="MinHeight" Value="40"/><Setter Property="Padding" Value="11,7"/><Setter Property="BorderBrush" Value="#DECEC4"/></Style>
   <Style TargetType="PasswordBox"><Setter Property="MinHeight" Value="40"/><Setter Property="Padding" Value="11,7"/><Setter Property="BorderBrush" Value="#DECEC4"/></Style>
-  <Style TargetType="ComboBox"><Setter Property="MinHeight" Value="40"/><Setter Property="Padding" Value="11,7"/></Style>
+  <Style TargetType="ComboBox">
+   <Setter Property="MinHeight" Value="40"/>
+   <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="ComboBox">
+      <Grid>
+       <ToggleButton x:Name="Toggle" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" Focusable="False" ClickMode="Press">
+        <ToggleButton.Template>
+         <ControlTemplate TargetType="ToggleButton">
+          <Border x:Name="Frame" Background="#FFFCFA" BorderBrush="#DECEC4" CornerRadius="8" BorderThickness="1">
+           <Path Data="M 0,0 L 4,4 L 8,0" Stroke="#C74814" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,15,0"/>
+          </Border>
+          <ControlTemplate.Triggers>
+           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#C74814"/></Trigger>
+          </ControlTemplate.Triggers>
+         </ControlTemplate>
+        </ToggleButton.Template>
+       </ToggleButton>
+       <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                         ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}" Margin="12,0,34,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+       <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False">
+        <Border Background="White" BorderBrush="#DECEC4" BorderThickness="1" CornerRadius="8" Padding="3"
+                MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
+         <ScrollViewer MaxHeight="{TemplateBinding MaxDropDownHeight}" VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
+        </Border>
+       </Popup>
+      </Grid>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
  </Application.Resources>
 </Application>

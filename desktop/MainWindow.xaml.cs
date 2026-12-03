@@ -52,6 +52,11 @@ public partial class MainWindow : Window
         Closed += (_, _) => worker.Dispose();
         ShowStep(0);
         Loaded += Smoke;
+        SizeChanged += (_, args) =>
+        {
+            if ((args.PreviousSize.Width < 900) != (args.NewSize.Width < 900))
+                RenderNavigation();
+        };
     }
 
     private static Brush Color(string value) => new SolidColorBrush((Color)ColorConverter.ConvertFromString(value));
@@ -60,28 +65,12 @@ public partial class MainWindow : Window
     {
         step = index;
         Page.Children.Clear();
-        Navigation.Children.Clear();
         PageTitle.Visibility = step == 0 ? Visibility.Collapsed : Visibility.Visible;
         Heading.Text = headings[step];
         Description.Text = descriptions[step];
         Scroller.ScrollToTop();
         Status.Text = "";
-        for (int i = 0; i < steps.Length; i++)
-        {
-            var active = i == step;
-            var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
-            row.Children.Add(new Border {
-                Width = 26, Height = 26, CornerRadius = new CornerRadius(13),
-                Background = Color(active ? "#C74814" : "#F8E9DF"),
-                Child = new TextBlock { Text = (i + 1).ToString(), Foreground = Color(active ? "#FFFFFF" : "#635A55"),
-                    FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
-            });
-            row.Children.Add(new TextBlock { Text = steps[i], Margin = new Thickness(6,0,0,0), FontSize = 13,
-                VerticalAlignment = VerticalAlignment.Center, FontWeight = active ? FontWeights.Bold : FontWeights.Normal });
-            Navigation.Children.Add(new Border { Child = row, Padding = new Thickness(3,7,3,7), Margin = new Thickness(3,6,3,7),
-                CornerRadius = new CornerRadius(20), BorderThickness = new Thickness(1),
-                BorderBrush = Color(active ? "#F5BE9F" : "#F2E4DB"), Background = Color(active ? "#FFF1E6" : "#FFFFFF") });
-        }
+        RenderNavigation();
         BackButton.Visibility = step == 0 ? Visibility.Collapsed : Visibility.Visible;
         SkipButton.Visibility = step == 2 ? Visibility.Visible : Visibility.Collapsed;
         NextButton.Content = new[] { "開始", "接続を確認", "接続を確認", "明細を出力", "取込内容へ", "取込を実行", "照合を実行" }[step];
@@ -121,6 +110,27 @@ public partial class MainWindow : Window
                     ? $"仮取込　{result.GetProperty("inserted").GetInt32():N0} 件"
                     : $"取込　{result.GetProperty("inserted").GetInt32():N0} 件"));
                 break;
+        }
+    }
+
+    private void RenderNavigation()
+    {
+        Navigation.Children.Clear();
+        for (int i = 0; i < steps.Length; i++)
+        {
+            var active = i == step;
+            var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+            row.Children.Add(new Border {
+                Width = 26, Height = 26, CornerRadius = new CornerRadius(13),
+                Background = Color(active ? "#C74814" : "#F8E9DF"),
+                Child = new TextBlock { Text = (i + 1).ToString(), Foreground = Color(active ? "#FFFFFF" : "#635A55"),
+                    FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+            });
+            row.Children.Add(new TextBlock { Text = ActualWidth < 900 && i == 4 ? "明細確認" : steps[i], Margin = new Thickness(6,0,0,0), FontSize = 13,
+                VerticalAlignment = VerticalAlignment.Center, FontWeight = active ? FontWeights.Bold : FontWeights.Normal });
+            Navigation.Children.Add(new Border { Child = row, Padding = new Thickness(3,7,3,7), Margin = new Thickness(3,6,3,7),
+                CornerRadius = new CornerRadius(20), BorderThickness = new Thickness(1),
+                BorderBrush = Color(active ? "#F5BE9F" : "#F2E4DB"), Background = Color(active ? "#FFF1E6" : "#FFFFFF") });
         }
     }
 
