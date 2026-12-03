@@ -6,7 +6,7 @@ body{margin:0}
 .top{background:#fff;border-bottom:1px solid var(--border)}
 .bar{max-width:1336px;margin:auto;padding:14px 30px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand,.tools{display:flex;align-items:center;gap:12px}.brand{font-weight:750}.version{color:var(--muted);font-size:.85rem}
-.mark{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:9px;background:var(--accent);color:white;font-size:21px}
+.mark{width:34px;height:34px;flex:none}
 main{max-width:1336px;margin:auto;padding:44px 30px 56px}
 .intro{padding:28px 34px;margin-bottom:24px;background:linear-gradient(112deg,#ffeadb,#fff6ed);border:1px solid #f4d6bd;border-radius:20px}
 .mode{color:#963607;font-weight:700;font-size:.86rem}

@@ -35,6 +35,9 @@ def check(command, version):
                 raise RuntimeError("Application assets or build version are incorrect")
             get("/style.css")
             get("/wizard.js")
+            with urllib.request.urlopen(url + "/favicon.ico", timeout=5) as icon:
+                if icon.headers.get_content_type() != "image/x-icon" or icon.read(4) != bytes([0, 0, 1, 0]):
+                    raise RuntimeError("The application icon is missing or invalid")
 
             def post(path, payload):
                 request = urllib.request.Request(

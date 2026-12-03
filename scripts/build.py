@@ -45,7 +45,7 @@ def main():
         subprocess.run(
             [sys.executable, "-m", "PyInstaller", "--noconfirm", "--onefile", "--windowed",
              "--name", "V7-PHR-Meisai", "--distpath", str(ROOT / "dist" / version),
-             "--add-data", "VERSION:.", "--add-data", "web:web", "app.py"],
+             "--icon", "web/favicon.ico", "--add-data", "VERSION:.", "--add-data", "web:web", "app.py"],
             cwd=stage, check=True,
         )
     finally:

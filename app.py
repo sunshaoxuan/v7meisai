@@ -68,8 +68,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("Host") != self.server.authority:
             self.json(403, {"error": "接続先を確認してください。"})
             return
-        if self.path == "/favicon.ico":
-            self.send(204, b"", "image/x-icon")
+        icons = {"/favicon.ico": "image/x-icon", "/app-icon.png": "image/png"}
+        if self.path in icons:
+            self.send(200, (ASSETS / self.path[1:]).read_bytes(), icons[self.path])
             return
         files = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"),
                  "/wizard.js": ("wizard.js", "text/javascript")}
