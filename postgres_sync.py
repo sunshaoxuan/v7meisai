@@ -1,6 +1,6 @@
 import hashlib
 import hmac
-import os
+import json
 import re
 import secrets
 import subprocess
@@ -108,41 +108,69 @@ def run_docker(*args, env=None, timeout=30):
         raise PayrollError("Docker の起動状態と PostgreSQL 作業用イメージを確認してください。") from error
 
 
+class Scratch:
+    def __init__(self, name):
+        self.name = name
+
+    def command(self, statement, chunks=()):
+        args = ["docker", "exec", "-i", "-u", "postgres", self.name, "psql", "-X", "-qAt",
+                "-h", "/var/run/postgresql", "-v", "ON_ERROR_STOP=1", "-d", "postgres",
+                "-c", "SET statement_timeout='120s'; SET timezone='Asia/Tokyo'", "-c", statement]
+        try:
+            process = subprocess.run(args, input=b"".join(chunks), capture_output=True, timeout=140,
+                                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except (OSError, subprocess.SubprocessError) as error:
+            raise PayrollError("作業用 PostgreSQL に接続できません。") from error
+        if process.returncode:
+            diagnostic = process.stderr.decode("utf-8", errors="replace")
+            error = next((line for line in diagnostic.splitlines() if line.startswith("ERROR:")), "")
+            if error:
+                key = re.search(r"\b(?:column|relation|function) ([\w.]+)", error)
+                if key:
+                    raise PayrollError("作業用 PostgreSQL の定義を確認してください。" + key[1])
+            raise PayrollError("作業用 PostgreSQL で集計の再現に失敗しました。")
+        return process.stdout.decode("utf-8")
+
+    def execute(self, statement, values=()):
+        query = statement.as_string() if isinstance(statement, sql.Composable) else statement
+        for value in values:
+            head, separator, tail = query.partition("%s")
+            if not separator:
+                raise ValueError("Missing SQL placeholder")
+            query = head + sql.Literal(value).as_string() + tail
+        return self.command(query)
+
+    def rows(self, query, values=()):
+        output = self.execute("SELECT row_to_json(r)::text FROM (" + query + ") r", values)
+        return [json.loads(line, parse_float=Decimal) for line in output.splitlines() if line]
+
+
 @contextmanager
 def scratch_database():
     name = "v7-phr-" + secrets.token_hex(8)
-    password = secrets.token_urlsafe(32)
-    container_env = dict(os.environ, POSTGRES_PASSWORD=password)
     image = "postgres:18-alpine"
     run_docker("image", "inspect", image)
     try:
-        run_docker("run", "--pull", "never", "--rm", "-d", "--name", name, "--log-driver", "none",
-                   "--tmpfs", "/replay:rw,size=1536m", "-e", "PGDATA=/replay/data",
-                   "-e", "POSTGRES_PASSWORD", "-p", "127.0.0.1::5432", image,
-                   "-c", "fsync=off", "-c", "log_min_error_statement=panic", env=container_env, timeout=90)
-        address = run_docker("port", name, "5432")
-        if not re.fullmatch(r"127\.0\.0\.1:[0-9]+", address):
-            raise PayrollError("作業用 PostgreSQL の接続先を確認できません。")
+        run_docker("run", "--pull", "never", "--rm", "-d", "--name", name,
+                   "--network", "none", "--log-driver", "none", "--tmpfs", "/replay:rw,size=1536m",
+                   "-e", "PGDATA=/replay/data", "-e", "POSTGRES_HOST_AUTH_METHOD=trust", image,
+                   "-c", "listen_addresses=", "-c", "fsync=off", timeout=90)
         for _ in range(120):
             try:
-                connection = psycopg.connect(
-                    host="127.0.0.1", port=address.split(":")[1], dbname="postgres",
-                    user="postgres", password=password, connect_timeout=2,
-                    options="-c statement_timeout=120000 -c search_path=public -c timezone=Asia/Tokyo",
-                )
+                run_docker("exec", name, "pg_isready", "-h", "/var/run/postgresql", "-U", "postgres")
+                # The image also uses a transient server during initialization.
+                run_docker("exec", name, "sh", "-c", "test \"$(cat /proc/1/comm)\" = postgres")
                 break
-            except psycopg.OperationalError:
+            except PayrollError:
                 time.sleep(0.3)
         else:
             raise PayrollError("作業用 PostgreSQL を起動できません。")
-        with connection:
-            yield connection
+        yield Scratch(name)
     finally:
         try:
             run_docker("rm", "-fv", name)
         except PayrollError:
-            existing = run_docker("ps", "-aq", "--filter", f"name=^/{name}$")
-            if existing:
+            if run_docker("ps", "-aq", "--filter", f"name=^/{name}$"):
                 raise PayrollError("作業用 PostgreSQL の削除を確認できません。")
 
 
@@ -167,9 +195,8 @@ def clone_table(source, scratch, table, conditions=sql.SQL(""), values=(), empty
         return ddl
     select = sql.SQL("COPY (SELECT * FROM public.{} {}) TO STDOUT").format(sql.Identifier(table), conditions)
     insert = sql.SQL("COPY public.{} FROM STDIN").format(sql.Identifier(table))
-    with source.cursor().copy(select, values) as outgoing, scratch.cursor().copy(insert) as incoming:
-        for chunk in outgoing:
-            incoming.write(chunk)
+    with source.cursor().copy(select, values) as outgoing:
+        scratch.command(insert.as_string(), outgoing)
     return ddl
 
 
@@ -226,10 +253,10 @@ def payday_for(scratch, day, company, system, kind, category):
                       AND s.dgaitong BETWEEN d.dstart AND d.dend AND d.dta2='1'))=%s)
         """
         params.append(category)
-    dates = scratch.execute(sql_text, params).fetchall()
+    dates = scratch.rows(sql_text, params)
     if len(dates) != 1:
         raise PayrollError(f"{day:%Y-%m} の支給日を一意に特定できません。")
-    return dates[0][0]
+    return date.fromisoformat(dates[0]["dsikyngp"][:10])
 
 
 def encode(value):
@@ -251,18 +278,18 @@ def replay_batch(scratch, key, tables):
           (nrecordseq,ccompkb,cqtaikeikb,dgaitong,nqshoyokb,csiqbikb,dsikyngp,nkakosanflg,cmnclient,cmnuser,dopen)
         VALUES (0,%s,%s,%s,%s,%s,%s,1,'MEISAI','MEISAI',%s)
     """, (company, system, day, kind, category, payday, payday))
-    scratch.cursor().executemany(
-        "INSERT INTO hrif_qmei_execparams(nrecordseq,cpatankb,ctableid) VALUES(%s,%s,%s)",
-        [(i, pattern, registered_name) for i, (pattern, registered_name, _) in enumerate(tables, 1)],
-    )
+    for i, (pattern, registered_name, _) in enumerate(tables, 1):
+        scratch.execute("INSERT INTO hrif_qmei_execparams(nrecordseq,cpatankb,ctableid) VALUES(%s,%s,%s)",
+                        (i, pattern, registered_name))
     for routine_name in PROCEDURES[:2]:
         scratch.execute(sql.SQL("CALL public.{}(%s::varchar,%s::varchar)").format(sql.Identifier(routine_name)),
                         (company, system))
     payload = {}
     for table in HISTORY:
-        result = scratch.execute(sql.SQL("SELECT * FROM phr.{}").format(sql.Identifier("dt_" + table)))
-        payload[table] = {"columns": [column.name for column in result.description],
-                          "rows": [[encode(value) for value in row] for row in result]}
+        query = sql.SQL("SELECT * FROM phr.{}").format(sql.Identifier("dt_" + table))
+        rows = scratch.rows(query.as_string())
+        payload[table] = {"columns": list(rows[0]) if rows else [],
+                          "rows": [[encode(value) for value in row.values()] for row in rows]}
         if not payload[table]["rows"]:
             raise PayrollError(f"{day:%Y-%m} の集計履歴から必要な明細を作成できません。")
     return {"month": day.strftime("%Y-%m"), "kind": str(kind), "tables": payload}
@@ -291,7 +318,6 @@ def make_package(config, signer, first, last, company, system, kinds):
             install_replay(source, scratch)
             transfer_inputs(source, scratch, archive, start, end, company, system)
             batches = [replay_batch(scratch, key, tables) for key, tables in groups.items()]
-            scratch.rollback()
     body = {"format": 2, "source": SOURCE, "months": months, "company": company, "system": system, "batches": batches}
     raw = canonical(body)
     if len(raw) > MAX_PACKAGE - 4096:

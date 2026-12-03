@@ -4,3 +4,5 @@ dist/
 *.sqlite3
 *.sqlite3-*
 *.payroll.json
+/desktop/bin/
+/desktop/obj/

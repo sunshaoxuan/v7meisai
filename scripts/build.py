@@ -40,13 +40,19 @@ def main():
     try:
         for file in ("app.py", "payroll.py", "postgres_sync.py"):
             shutil.copy2(ROOT / file, stage)
-        shutil.copytree(ROOT / "web", stage / "web")
-        (stage / "VERSION").write_text(version + "\n", encoding="ascii")
         subprocess.run(
-            [sys.executable, "-m", "PyInstaller", "--noconfirm", "--onefile", "--windowed",
-             "--name", "V7-PHR-Meisai", "--distpath", str(ROOT / "dist" / version),
-             "--icon", "web/favicon.ico", "--add-data", "VERSION:.", "--add-data", "web:web", "app.py"],
+            [sys.executable, "-m", "PyInstaller", "--noconfirm", "--onefile", "--console",
+             "--name", "PayrollWorker", "app.py"],
             cwd=stage, check=True,
+        )
+        dotnet = os.environ.get("MEISAI_DOTNET", "dotnet")
+        subprocess.run(
+            [dotnet, "publish", str(ROOT / "desktop" / "Meisai.csproj"), "-c", "Release",
+             "-r", "win-x64", "--self-contained", "true", "-p:PublishSingleFile=true",
+             "-p:IncludeNativeLibrariesForSelfExtract=true", "-p:EnableCompressionInSingleFile=true",
+             f"-p:MeisaiVersion={version}", f"-p:WorkerPath={stage / 'dist' / 'PayrollWorker.exe'}",
+             "-o", str(ROOT / "dist" / version)],
+            cwd=ROOT, check=True,
         )
     finally:
         shutil.rmtree(stage)
