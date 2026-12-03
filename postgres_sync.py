@@ -388,6 +388,11 @@ def open_import(db, definition, dry_run):
         raise PayrollError("PHR の取込手続きのログ処理を確認できません。")
     if dry_run:
         db.execute("CREATE TEMP SEQUENCE validation_ids START 1000000")
+        db.execute("CREATE TEMP SEQUENCE validation_file_ids")
+        db.execute("""
+            ALTER TABLE pg_temp.ohr_dc_file_info ALTER COLUMN id
+            SET DEFAULT nextval('pg_temp.validation_file_ids'::regclass)
+        """)
         definition, substitutions = re.subn(
             r"SALARY_SNOW_NEXT_ID\(\)", "nextval(''pg_temp.validation_ids'')", definition, flags=re.I)
         if substitutions != 3:
