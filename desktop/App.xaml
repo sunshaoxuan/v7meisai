@@ -31,7 +31,7 @@
    </ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-   <Setter Property="Background" Value="{StaticResource PrimaryGradient}"/><Setter Property="Foreground" Value="#461900"/><Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+   <Setter Property="Background" Value="{StaticResource PrimaryGradient}"/><Setter Property="Foreground" Value="White"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
   </Style>
   <Style TargetType="TextBox"><Setter Property="MinHeight" Value="40"/><Setter Property="Padding" Value="11,7"/><Setter Property="BorderBrush" Value="#DECEC4"/></Style>
   <Style TargetType="PasswordBox"><Setter Property="MinHeight" Value="40"/><Setter Property="Padding" Value="11,7"/><Setter Property="BorderBrush" Value="#DECEC4"/></Style>

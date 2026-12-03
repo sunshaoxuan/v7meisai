@@ -74,6 +74,7 @@ def main():
         )
         if thumbprint:
             sign_executable(stage / "publish" / "V7-PHR-Meisai.exe", thumbprint)
+        shutil.copy2(ROOT / "meisai.config.example.json", stage / "publish")
         shutil.copytree(stage / "publish", ROOT / "dist" / version)
     finally:
         shutil.rmtree(stage)

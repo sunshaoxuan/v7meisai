@@ -6,3 +6,4 @@ dist/
 *.payroll.json
 /desktop/bin/
 /desktop/obj/
+meisai.config.json

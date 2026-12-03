@@ -51,6 +51,7 @@ public partial class MainWindow : Window
         Closing += (_, args) => { args.Cancel = busy; };
         Closed += (_, _) => worker.Dispose();
         ShowStep(0);
+        LoadDefaultProfile(AppContext.BaseDirectory);
         Loaded += Smoke;
         SizeChanged += (_, args) =>
         {
@@ -79,8 +80,11 @@ public partial class MainWindow : Window
             case 0:
                 Page.Children.Add(Introduction());
                 break;
-            case 1: Page.Children.Add(source.Panel); break;
-            case 2: Page.Children.Add(target.Panel); break;
+            case 1:
+            case 2:
+                Page.Children.Add(step == 1 ? source.Panel : target.Panel);
+                Page.Children.Add(Option("接続設定を保存", SaveProfile));
+                break;
             case 3:
                 Add("会社・給与体系", scope);
                 AddPair("開始年月（YYYY-MM）", first, "終了年月（YYYY-MM）", last);
@@ -146,7 +150,10 @@ public partial class MainWindow : Window
         text.Children.Add(new TextBlock { Text = "V7 から PHR へ", FontSize = 40, Foreground = Color("#F5531F"), FontWeight = FontWeights.Bold });
         text.Children.Add(new TextBlock { Text = descriptions[0], FontSize = 15, Foreground = Color("#635A55"),
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,17,0,22), LineHeight = 25 });
-        text.Children.Add(Option("保存済みパッケージを開く", async () => { if (await OpenPackage()) ShowStep(4); }));
+        var actions = new WrapPanel();
+        actions.Children.Add(Option("保存済みパッケージを開く", async () => { if (await OpenPackage()) ShowStep(4); }));
+        actions.Children.Add(Option("接続設定を開く", OpenProfile));
+        text.Children.Add(actions);
         hero.Children.Add(text);
 
         var art = new Grid { ClipToBounds = true };
@@ -410,8 +417,23 @@ public partial class MainWindow : Window
         public void SelectSample() => environment.SelectedIndex = 1;
         public string Mode => prefix + (environment.SelectedIndex == 1 ? "-sample" : "-postgres");
         public string Caption => environment.SelectedIndex == 1 ? "PHR サンプル" : $"{host.Text}:{port.Text} ／ {database.Text}";
+        private static readonly string[] TlsModes = ["require", "verify-full", "disable"];
         public object Settings => new { host = host.Text, port = port.Text, dbname = database.Text, user = user.Text,
-            password = password.Password, sslmode = new[] { "require", "verify-full", "disable" }[tls.SelectedIndex] };
+            password = password.Password, sslmode = TlsModes[tls.SelectedIndex] };
+
+        public DatabaseSettings Snapshot(bool includePassword) =>
+            new(host.Text, port.Text, database.Text, user.Text, includePassword ? password.Password : null, TlsModes[tls.SelectedIndex]);
+
+        public void Apply(DatabaseSettings settings)
+        {
+            environment.SelectedIndex = 0;
+            host.Text = settings.Host;
+            port.Text = settings.Port;
+            database.Text = settings.Dbname;
+            user.Text = settings.User;
+            password.Password = settings.Password ?? "";
+            tls.SelectedIndex = Array.IndexOf(TlsModes, settings.Sslmode);
+        }
 
         public ConnectionForm(string name)
         {
